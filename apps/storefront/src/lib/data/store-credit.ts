@@ -3,7 +3,8 @@
 import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { revalidateTag } from "next/cache"
-import { getAuthHeaders, getCacheOptions, getCacheTag } from "./cookies"
+import { getAuthHeaders, getCacheTag } from "./cookies"
+import { listRegions } from "./regions"
 
 export type StoreCreditAccount = {
   id: string
@@ -13,26 +14,50 @@ export type StoreCreditAccount = {
   balance: number
 }
 
-export async function listStoreCreditAccounts(): Promise<StoreCreditAccount[]> {
+export async function listStoreCreditAccounts(
+  currencyCode: string
+): Promise<StoreCreditAccount[]> {
   const authHeaders = await getAuthHeaders()
   if (!authHeaders) return []
 
-  const next = {
-    ...(await getCacheOptions("store-credit-accounts")),
+  try {
+    const { store_credit_accounts } = await sdk.client.fetch<{
+      store_credit_accounts: StoreCreditAccount[]
+    }>("/store/store-credit-accounts", {
+      method: "GET",
+      headers: { ...authHeaders },
+      query: { currency_code: currencyCode.toLowerCase() },
+      cache: "no-store",
+    })
+    return store_credit_accounts ?? []
+  } catch (err) {
+    console.error("[listStoreCreditAccounts] failed:", err)
+    return []
   }
+}
 
-  return await sdk.client
-    .fetch<{ store_credit_accounts: StoreCreditAccount[] }>(
-      "/store/store-credit-accounts",
-      {
-        method: "GET",
-        headers: { ...authHeaders },
-        next,
-        cache: "force-cache",
-      }
+export async function listAllStoreCreditAccounts(): Promise<
+  StoreCreditAccount[]
+> {
+  const authHeaders = await getAuthHeaders()
+  if (!authHeaders) return []
+
+  const regions = await listRegions().catch(() => [])
+  const currencyCodes = Array.from(
+    new Set(
+      (regions ?? [])
+        .map((r) => r.currency_code?.toLowerCase())
+        .filter((c): c is string => Boolean(c))
     )
-    .then(({ store_credit_accounts }) => store_credit_accounts)
-    .catch(() => [])
+  )
+
+  if (currencyCodes.length === 0) return []
+
+  const results = await Promise.all(
+    currencyCodes.map((code) => listStoreCreditAccounts(code))
+  )
+
+  return results.flat()
 }
 
 export async function claimGiftCard(

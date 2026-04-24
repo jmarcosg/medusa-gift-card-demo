@@ -43,6 +43,9 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
   const giftCardCodeById = new Map(
     (gift_cards ?? []).map((gc) => [gc.id, gc.code])
   )
+  const storeCreditTotal = (credit_lines ?? [])
+    .filter((cl) => cl.reference === "store-credit")
+    .reduce((sum, cl) => sum + (Number(cl.amount) || 0), 0)
 
   return (
     <div>
@@ -99,6 +102,24 @@ const CartTotals: React.FC<CartTotalsProps> = ({ totals }) => {
             </div>
           )
         })}
+        {storeCreditTotal > 0 && (
+          <div
+            className="flex items-center justify-between"
+            data-testid="cart-store-credit"
+          >
+            <span>Store credit</span>
+            <span
+              className="text-ui-fg-interactive"
+              data-value={storeCreditTotal}
+            >
+              -{" "}
+              {convertToLocale({
+                amount: storeCreditTotal,
+                currency_code,
+              })}
+            </span>
+          </div>
+        )}
         <div className="flex justify-between">
           <span className="flex gap-x-1 items-center ">Taxes</span>
           <span data-testid="cart-taxes" data-value={tax_total || 0}>

@@ -26,15 +26,14 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
 
   const paymentSession = cart.payment_collection?.payment_sessions?.[0]
 
-  const paidByGiftcard = !!(
-    (cart as unknown as Record<string, unknown>)?.gift_cards &&
-    ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])
-      ?.length > 0 &&
-    cart?.total === 0
-  )
+  const creditLines =
+    ((cart as unknown as Record<string, unknown>)?.credit_lines as
+      | unknown[]
+      | undefined) ?? []
+  const paidByCredit = !!(creditLines.length > 0 && cart?.total === 0)
 
   switch (true) {
-    case paidByGiftcard:
+    case paidByCredit:
       return (
         <GiftCardPaymentButton notReady={notReady} data-testid={dataTestId} />
       )

@@ -54,9 +54,21 @@ const Payment = ({
     }
   }
 
-  const paidByGiftcard = !!(
-    (cart as unknown as Record<string, unknown>)?.gift_cards && ((cart as unknown as Record<string, unknown>)?.gift_cards as unknown[])?.length > 0 && cart?.total === 0
+  const creditLines =
+    ((cart as unknown as Record<string, unknown>)?.credit_lines as
+      | { reference?: string | null }[]
+      | undefined) ?? []
+  const paidByGiftcard = !!(creditLines.length > 0 && cart?.total === 0)
+  const hasGiftCard = creditLines.some((cl) => cl.reference === "gift-card")
+  const hasStoreCredit = creditLines.some(
+    (cl) => cl.reference === "store-credit"
   )
+  const creditPaymentLabel =
+    hasGiftCard && hasStoreCredit
+      ? "Gift card + store credit"
+      : hasStoreCredit
+        ? "Store credit"
+        : "Gift card"
 
   const paymentReady =
     (activeSession && (cart?.shipping_methods?.length ?? 0) !== 0) || paidByGiftcard
@@ -187,7 +199,7 @@ const Payment = ({
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
               >
-                Gift card
+                {creditPaymentLabel}
               </Text>
             </div>
           )}
@@ -259,7 +271,7 @@ const Payment = ({
                 className="txt-medium text-ui-fg-subtle"
                 data-testid="payment-method-summary"
               >
-                Gift card
+                {creditPaymentLabel}
               </Text>
             </div>
           ) : null}

@@ -2,14 +2,18 @@
 
 import { Button, Heading } from "@modules/common/components/ui"
 
+import { StoreCreditAccount } from "@lib/data/store-credit"
+import DiscountCode from "@modules/checkout/components/discount-code"
+import GiftCardCode from "@modules/checkout/components/gift-card-code"
+import StoreCreditToggle from "@modules/checkout/components/store-credit-toggle"
 import CartTotals from "@modules/common/components/cart-totals"
 import Divider from "@modules/common/components/divider"
-import DiscountCode from "@modules/checkout/components/discount-code"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart
+  storeCreditAccounts?: StoreCreditAccount[]
 }
 
 function getCheckoutStep(cart: HttpTypes.StoreCart) {
@@ -22,7 +26,7 @@ function getCheckoutStep(cart: HttpTypes.StoreCart) {
   }
 }
 
-const Summary = ({ cart }: SummaryProps) => {
+const Summary = ({ cart, storeCreditAccounts = [] }: SummaryProps) => {
   const step = getCheckoutStep(cart)
 
   return (
@@ -31,6 +35,8 @@ const Summary = ({ cart }: SummaryProps) => {
         Summary
       </Heading>
       <DiscountCode cart={cart} />
+      <GiftCardCode cart={cart} />
+      <StoreCreditToggle cart={cart} accounts={storeCreditAccounts} />
       <Divider />
       <CartTotals totals={cart} />
       <LocalizedClientLink

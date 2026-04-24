@@ -362,6 +362,10 @@ export async function applyStoreCredit(amount?: number) {
     .catch(medusaError)
 }
 
+export async function removeStoreCredit() {
+  return applyStoreCredit(0)
+}
+
 export async function submitPromotionForm(
   currentState: unknown,
   formData: FormData

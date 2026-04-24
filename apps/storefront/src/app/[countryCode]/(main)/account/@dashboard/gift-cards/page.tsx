@@ -2,7 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { retrieveCustomer } from "@lib/data/customer"
-import { listStoreCreditAccounts } from "@lib/data/store-credit"
+import { listAllStoreCreditAccounts } from "@lib/data/store-credit"
 import GiftCardRedemption from "@modules/account/components/gift-card-redemption"
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default async function GiftCardsPage() {
     notFound()
   }
 
-  const accounts = await listStoreCreditAccounts()
+  const accounts = await listAllStoreCreditAccounts()
 
   return (
     <div className="w-full" data-testid="gift-cards-page-wrapper">

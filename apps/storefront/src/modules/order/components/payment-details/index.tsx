@@ -10,7 +10,26 @@ type PaymentDetailsProps = {
 }
 
 const PaymentDetails = ({ order }: PaymentDetailsProps) => {
-  const payment = order.payment_collections?.[0].payments?.[0]
+  const payment = order.payment_collections?.[0]?.payments?.[0]
+
+  const giftCards =
+    ((order as unknown as { gift_cards?: { code: string }[] }).gift_cards) ?? []
+  const creditLines =
+    ((order as unknown as { credit_lines?: { reference?: string | null }[] })
+      .credit_lines) ?? []
+  const hasGiftCardCredit = creditLines.some(
+    (cl) => cl.reference === "gift-card"
+  )
+  const hasStoreCredit = creditLines.some(
+    (cl) => cl.reference === "store-credit"
+  )
+  const paidByCredit = !payment && (hasGiftCardCredit || hasStoreCredit)
+  const creditPaymentLabel =
+    hasGiftCardCredit && hasStoreCredit
+      ? "Paid with gift card + store credit"
+      : hasStoreCredit
+        ? "Paid with store credit"
+        : "Paid with gift card"
 
   return (
     <div>
@@ -18,6 +37,19 @@ const PaymentDetails = ({ order }: PaymentDetailsProps) => {
         Payment
       </Heading>
       <div>
+        {paidByCredit && (
+          <div className="flex flex-col w-full" data-testid="payment-credit">
+            <Text className="txt-medium-plus text-ui-fg-base mb-1">
+              Payment method
+            </Text>
+            <Text className="txt-medium text-ui-fg-subtle">
+              {creditPaymentLabel}
+              {hasGiftCardCredit && giftCards.length > 0
+                ? ` (${giftCards.map((gc) => gc.code).join(", ")})`
+                : ""}
+            </Text>
+          </div>
+        )}
         {payment && (
           <div className="flex items-start gap-x-1 w-full">
             <div className="flex flex-col w-1/3">
