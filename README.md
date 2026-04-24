@@ -7,152 +7,200 @@
     </picture>
   </a>
 </p>
-<h1 align="center">
-  Medusa DTC Starter
-</h1>
 
-<h4 align="center">
-  <a href="https://docs.medusajs.com">Documentation</a> |
-  <a href="https://www.medusajs.com">Website</a>
-</h4>
+<h1 align="center">my-medusa-store</h1>
 
 <p align="center">
-  Building blocks for digital commerce
-</p>
-<p align="center">
-  <a href="https://github.com/medusajs/medusa/blob/develop/LICENSE">
-    <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="Medusa is released under the MIT license." />
-  </a>
-  <a href="https://circleci.com/gh/medusajs/medusa">
-    <img src="https://circleci.com/gh/medusajs/medusa.svg?style=shield" alt="Current CircleCI build status." />
-  </a>
-  <a href="https://github.com/medusajs/medusa/blob/develop/CONTRIBUTING.md">
-    <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat" alt="PRs welcome!" />
-  </a>
-    <a href="https://www.producthunt.com/posts/medusa"><img src="https://img.shields.io/badge/Product%20Hunt-%231%20Product%20of%20the%20Day-%23DA552E" alt="Product Hunt"></a>
-  <a href="https://discord.gg/xpCwq3Kfn8">
-    <img src="https://img.shields.io/badge/chat-on%20discord-7289DA.svg" alt="Discord Chat" />
-  </a>
-  <a href="https://twitter.com/intent/follow?screen_name=medusajs">
-    <img src="https://img.shields.io/twitter/follow/medusajs.svg?label=Follow%20@medusajs" alt="Follow @medusajs" />
-  </a>
+  Medusa v2 DTC monorepo — backend + Next.js storefront, with gift card / store credit enabled.
 </p>
 
-# Medusa DTC Starter
+---
 
-A production-ready monorepo starter for direct-to-consumer ecommerce stores powered by Medusa and Next.js. Includes a fully featured storefront with product browsing, cart, checkout, customer accounts, and order management.
+## Overview
 
-## Features
+This is a two-app monorepo built on **Medusa v2.14** and **Next.js 15**.
 
-- All of [Medusa's commerce features](https://docs.medusajs.com/resources/commerce-modules)
-- Multi-region support with automatic country detection
-- Product catalog with variant selection
-- Cart with promotion codes
-- Multi-step checkout with shipping and payment
-- Customer accounts with order history and address management
-- Order transfer between accounts
-
-## Getting Started
-
-### Deploy with Medusa Cloud
-
-The fastest way to get started is deploying with [Medusa Cloud](https://cloud.medusajs.com):
-
-1. [Create a Medusa Cloud account](https://cloud.medusajs.com)
-2. Deploy this starter directly from your dashboard
-
-### Local Installation
-
-> **Prerequisites:
->
-> - [Node.js](https://nodejs.org/) v20+
-> - [PostgreSQL](https://www.postgresql.org/) v15+
-> - [pnpm](https://pnpm.io/) v10+
-
-1. Clone the repository and install dependencies:
-
-```bash
-git clone https://github.com/medusajs/dtc-starter.git
-cd dtc-starter
-pnpm install
+```
+my-medusa-store/
+├── apps/
+│   ├── backend/      Medusa server + admin dashboard (port 9000)
+│   └── storefront/   Next.js customer-facing store (port 8000)
+└── package.json      npm workspaces + turbo orchestration
 ```
 
-2. Set up environment variables for the backend:
+### What's included
+
+- **All of [Medusa's commerce features](https://docs.medusajs.com/resources/commerce-modules)** — cart, checkout, orders, customers, promotions, regions, shipping, taxes.
+- **Gift cards & store credit** via `@medusajs/loyalty-plugin`:
+  - Apply a gift card code at checkout.
+  - Redeem a gift card to a persistent account balance at `/account/gift-cards`.
+  - Per-gift-card line in the totals breakdown.
+  - See [GIFT_CARD_IMPLEMENTATION.md](GIFT_CARD_IMPLEMENTATION.md) for the full walkthrough.
+- **Next.js 15 storefront** (App Router, React 19, Server Actions, Tailwind, `@medusajs/js-sdk`).
+- **Monorepo tooling** — npm workspaces + [Turborepo](https://turbo.build) for orchestration.
+
+---
+
+## Prerequisites
+
+- **Node.js** v20+ (`node -v`)
+- **npm** v11+ (comes with modern Node)
+- **PostgreSQL** v15+ running locally (or a connection string to one)
+- **Redis** (optional, only if you enable the Redis cache/event bus; the defaults are in-memory)
+
+---
+
+## Getting started
+
+### 1. Clone and install
+
+```bash
+git clone <your-repo-url> my-medusa-store
+cd my-medusa-store
+npm install
+```
+
+> `npm install` runs at the monorepo root. The workspace config installs both `apps/backend` and `apps/storefront` deps in one pass. A `postinstall` hook in `apps/backend` ensures `@medusajs/loyalty-plugin` is reachable from the root — see [GIFT_CARD_IMPLEMENTATION.md](GIFT_CARD_IMPLEMENTATION.md#23-workaround-para-el-hoisting-del-workspace) for details.
+
+### 2. Configure the backend
 
 ```bash
 cp apps/backend/.env.template apps/backend/.env
 ```
 
-3. Set the database URL in `apps/backend.env`:
+Edit `apps/backend/.env` — at minimum set `DATABASE_URL`:
 
-```bash
-# Replace with actual database URL, make sure the database exists.
-DATABASE_URL=postgres://postgres:@localhost:5432/medusa-dtc-starter
+```env
+DATABASE_URL=postgres://postgres:@localhost:5432/my_medusa_store
+# STORE_CORS, ADMIN_CORS, AUTH_CORS, JWT_SECRET, COOKIE_SECRET already have dev defaults
+# REDIS_URL is optional
 ```
 
-4. Run migrations:
+Make sure the database exists:
 
 ```bash
-cd apps/backend
-pnpm medusa db:migrate
+createdb my_medusa_store
 ```
 
-5. Add admin user:
-
-```bash
-cd apps/backend
-pnpm medusa user -e admin@test.com -p supersecret
-```
-
-6. Start Medusa backend:
+### 3. Run migrations
 
 ```bash
 cd apps/backend
-pnpm dev
+npx medusa db:migrate
 ```
 
-7. Open the admin dashboard at `localhost:9000/app` and log in. Retrieve your publishable API key at Settings > Publishable API key.
+This creates all Medusa core tables plus the loyalty tables (`loyalty_gift_card`, `store_credit_account`, `account_transaction`) and their link tables.
 
-8. Set up environment variables for the storefront:
+### 4. Create an admin user
+
+```bash
+npx medusa user -e admin@example.com -p supersecret
+```
+
+### 5. Configure the storefront
 
 ```bash
 cp apps/storefront/.env.template apps/storefront/.env.local
 ```
 
-9. Update `apps/storefront/.env.local` with your Medusa publishable API key:
+You'll need a **publishable API key** from the backend admin — but the backend has to be running first. Start the backend (step 6), then:
 
-```bash
-NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_6c3...
+1. Open http://localhost:9000/app and sign in with the admin user from step 4.
+2. Go to **Settings → Publishable API Keys** and copy the key (format: `pk_…`).
+3. Paste it into `apps/storefront/.env.local`:
+
+```env
+NEXT_PUBLIC_MEDUSA_BACKEND_URL=http://localhost:9000
+NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_xxxxxxxxxxxxxxxxxxxx
+NEXT_PUBLIC_BASE_URL=http://localhost:8000
+NEXT_PUBLIC_DEFAULT_REGION=us
 ```
 
-10.  Start storefront:
+### 6. Start both apps
+
+From the monorepo root:
 
 ```bash
-cd apps/storefront
-pnpm dev
+npm run dev
 ```
 
-The storefront runs on `http://localhost:8000`.
+This runs `apps/backend` (http://localhost:9000 — admin at `/app`) and `apps/storefront` (http://localhost:8000) in parallel.
 
-You can slo run the following command from the root to start both backend and storefront:
+**Or run each app individually:**
 
 ```bash
-pnpm dev
+# Backend only
+npm run backend:dev
+
+# Storefront only
+npm run storefront:dev
 ```
 
-## Configuration
+---
 
-The storefront is configured via environment variables in `apps/storefront/.env.local`:
+## Useful commands
+
+All commands are run from the monorepo root unless noted.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start backend + storefront together |
+| `npm run backend:dev` | Start only the Medusa backend |
+| `npm run storefront:dev` | Start only the storefront |
+| `npm run build` | Build both apps |
+| `npm run start` | Start both apps in production mode |
+| `npm run lint` | Lint both apps via turbo |
+| `npm run test` | Run tests across workspaces |
+| `npm run backend:seed` | Seed the backend with sample data |
+
+### Backend-specific (run from `apps/backend`)
+
+| Command | What it does |
+|---|---|
+| `npx medusa db:migrate` | Apply pending migrations (including loyalty-plugin tables) |
+| `npx medusa user -e EMAIL -p PASSWORD` | Create an admin user |
+| `npx medusa exec ./path/to/script.ts` | Run a one-off Medusa script |
+
+---
+
+## Gift Card feature
+
+A full walkthrough of how gift cards / store credit are wired into this project — both backend (plugin install, migration, workflow) and storefront (checkout input, account redemption page, totals breakdown, payment-step fixes) — lives in [GIFT_CARD_IMPLEMENTATION.md](GIFT_CARD_IMPLEMENTATION.md).
+
+**Quick tour:**
+- Issue a gift card in the admin dashboard under **Gift Cards**.
+- Customer-side: `/[cc]/checkout` → "Add Gift Card Code", or `/[cc]/account/gift-cards` to redeem to balance.
+
+---
+
+## Environment variables
+
+### Backend (`apps/backend/.env`)
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | Postgres connection string (**required**) |
+| `STORE_CORS` | Allowed origins for the store API (default includes `http://localhost:8000`) |
+| `ADMIN_CORS` | Allowed origins for the admin API |
+| `AUTH_CORS` | Allowed origins for the auth API |
+| `JWT_SECRET` / `COOKIE_SECRET` | Secrets for session + tokens (change before deploying) |
+| `REDIS_URL` | Optional Redis connection (falls back to in-memory) |
+
+### Storefront (`apps/storefront/.env.local`)
 
 | Variable | Description | Default |
-|----------|-------------|---------|
-| `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` | Publishable API key from your Medusa backend | — |
-| `NEXT_PUBLIC_MEDUSA_BACKEND_URL` | URL of your Medusa backend | `http://localhost:9000` |
-| `NEXT_PUBLIC_DEFAULT_REGION` | Default region country code | `dk` |
-| `NEXT_PUBLIC_BASE_URL` | Base URL of the storefront | `https://localhost:8000` |
-| `NEXT_PUBLIC_STRIPE_KEY` | Stripe publishable key (optional) | — |
+|---|---|---|
+| `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` | Publishable key from the backend admin | — |
+| `NEXT_PUBLIC_MEDUSA_BACKEND_URL` | Backend URL | `http://localhost:9000` |
+| `NEXT_PUBLIC_DEFAULT_REGION` | Default region country code | `us` |
+| `NEXT_PUBLIC_BASE_URL` | Storefront base URL | `http://localhost:8000` |
+| `NEXT_PUBLIC_STRIPE_KEY` | Stripe publishable key (optional, only if using Stripe) | — |
+
+---
 
 ## Resources
 
 - [Medusa Documentation](https://docs.medusajs.com)
-- [Medusa Cloud](https://cloud.medusajs.com)
+- [Medusa Loyalty Plugin](https://docs.medusajs.com/resources/commerce-modules/store-credit)
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Turborepo Documentation](https://turbo.build/repo/docs)
